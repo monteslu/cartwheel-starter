@@ -268,6 +268,8 @@ Keep `./test.sh` green after every step.
    the grounding, flash and quality checks run it.
 9. **Materials and lights changed?** `./test.sh programs`; when it fails, `./programs.sh`.
 10. **Look** (`./shot.sh`) and **check** (`./test.sh`). Then the next step.
+11. **The cart's art.** Fill `art/` and set `title`, `description` and
+    `author` in `project.cwproj` (section 7). The game is not done without it.
 
 ## 6. Art: `tools/make-art.mjs`
 
@@ -302,6 +304,66 @@ changing the level, then `./build.sh` (and `./test.sh programs`, then
   setting. From Medium up it shows `models/scatter_detail.glb`, twice the
   grass. Use a lever like it for anything the presets should thin.
 
+## 7. Cart art (launchers)
+
+Section 6 is the art inside the game. This is the art ON the cart: the
+pictures a launcher (play.wasmcart.org, ES-DE, RetroArch, a wasmcart player's
+library) shows before the game runs. A cart without them is a blank tile, so
+a game is not done until its cart carries them.
+
+**How the build packs it.** `project.cwproj` has `art = art`, `title`,
+`description` and `author`. The engine's `cw_add_app` reads those keys for
+the project's app (the same as its `ART <dir> TITLE ... DESCRIPTION ...
+AUTHOR ...` options) and hands them to the packer, so `./build.sh` puts every
+picture in `art/` under `art/` in `build/cart-wgpu/carts/<app>.wasc` and
+writes the manifest's `art`, `title`, `description` and `author`. The
+pictures sit outside the assets: the game never loads them. Native builds do
+not use them. `<app>_auto` (the autopilot cart) carries none: it is not
+shipped.
+
+**What to make**, in `art/` (`art/README.md` has the same list):
+
+| file | shape | size |
+|---|---|---|
+| `icon.png` | square, no text, the subject in the centre 80% circle | 512 x 512 (256 at least) |
+| `cover.png` or `.jpg` | portrait 2:3, the game's name on it, large | 600 x 900 or more |
+| `screenshot-1.png` ... (3 to 6) | real play | 1920 x 1080 |
+| `background.jpg` | 16:9 key art, no text, a calm area for the logo | 1920 x 1080 |
+| `logo.png` | the game's name, transparent, wider than tall | 1280 wide or more |
+| `title.png` | the title screen as the game shows it | 1920 x 1080 |
+
+- Screenshots and the title screen are frames of the running cart, taken
+  through romdev (`frame({op:'screenshot', path:'art/screenshot-1.png'})`),
+  never mock-ups. A cartwheel cart takes the host's size, so they are held to
+  1920 x 1080. Pick moments of real play: no debug text, no autopilot.
+- Label each screenshot in `art/art.json`
+  (`{"screenshots":[{"path":"screenshot-1.png","label":"..."}]}`); with an
+  `art.json`, name every file in it (it replaces the lookup by file name).
+- Icon, cover, background and logo are drawn or rendered from the game's own
+  models, palette and font: `tools/make-art.mjs` and the texture toolkit in
+  `tools/lib/` can write them, or render the scene and compose.
+- Never commit a placeholder into `art/`: whatever is there ships. A file
+  that is not a PNG or JPEG stops the build; a wrong shape or size is a
+  warning in the build log. Read it.
+
+**Check the built cart:**
+
+```bash
+./build.sh
+npx wasmcart check build/cart-wgpu/carts/<app>.wasc      # what the cart lacks; --strict exits 1
+node deps/cartwheel-sdk/cart-wgpu/tools/check-art.mjs build/cart-wgpu/carts/<app>.wasc
+```
+
+`wasmcart check` lists what is missing (art, title, description, author)
+and any picture of the wrong shape. The engine's `check-art.mjs` is the
+stricter one: it fails unless the title and every picture (icon, cover,
+background, logo, title screen, a labelled screenshot) are there, whole, the
+right shape and size, and the logo really transparent. Neither reads text in
+a picture: look at the cover (the name on it) and the background (no text)
+yourself. Guides: wasmcart's
+[docs/art.md](https://github.com/wasmcart/wasmcart/blob/main/docs/art.md)
+and the engine's
+[shipping guide](https://github.com/monteslu/cartwheel-engine/blob/main/docs/shipping.md).
 
 ## Layout
 
@@ -314,6 +376,7 @@ changing the level, then `./build.sh` (and `./test.sh programs`, then
 | `tools/make-art.mjs`, `tools/lib/` | the art generator, its texture toolkit and glTF writer |
 | `tools/characters/` | the character generator: skinned bodies, faces, clothes, clips |
 | `models/`, `textures/` | the generated art (committed; rerun the generator to change it) |
+| `art/` | the cart's pictures for launchers: icon, cover, screenshots, background, logo, title (section 7) |
 | `project.cwproj` | name, app, input map (`input.*`), physics layers, render size, export presets |
 | `roots.txt` | what gets packed (scenes reach the rest) |
 | `programs/` | the three.c program table: the material states the game draws (`./programs.sh`) |

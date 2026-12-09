@@ -53,6 +53,13 @@ GL on the rest.
    Study or copy that game's systems before writing new ones.
 2. Replace Lantern Trail step by step, keeping `./test.sh` green after each
    step: [AGENTS.md](AGENTS.md), "Replace the sample game".
+3. Give the cart its art: put an icon, a cover, screenshots of real play, a
+   background, a logo and the title screen in `art/` ([art/README.md](art/README.md)
+   lists the files and sizes; wasmcart's
+   [art guide](https://github.com/wasmcart/wasmcart/blob/main/docs/art.md)
+   says what each is), and set `title`, `description` and `author` in
+   `project.cwproj`. `./build.sh` packs them into the cart; then
+   `npx wasmcart check build/cart-wgpu/carts/<app>.wasc` says what it still lacks.
 
 ## The checks (`./test.sh`)
 
